@@ -14,7 +14,7 @@ export default function Navbar() {
 
   const handleSignOut = () => {
     localStorage.removeItem('token');
-    document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+    document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
     window.location.href = '/login';
   };
 

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useRef, ChangeEvent, FormEvent } from 'react';
+import { useState, useRef, useEffect, ChangeEvent, FormEvent } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
+import { apiUrl, assetUrl, authHeaders } from '@/lib/api';
 
 export default function UploadProductPage() {
   const formRef = useRef<HTMLFormElement>(null);
@@ -12,6 +13,8 @@ export default function UploadProductPage() {
   const [previewImages, setPreviewImages] = useState<string[]>([]);
   const [uploadedProduct, setUploadedProduct] = useState<any>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [previewStock, setPreviewStock] = useState('20');
 
   // Form field mirrors for live preview
   const [previewName, setPreviewName] = useState('');
@@ -19,6 +22,49 @@ export default function UploadProductPage() {
   const [previewCategory, setPreviewCategory] = useState('Streaming');
   const [previewPlatform, setPreviewPlatform] = useState('');
   const [previewDesc, setPreviewDesc] = useState('');
+
+  useEffect(() => {
+    const productId = new URLSearchParams(window.location.search).get('id');
+    if (!productId) return;
+
+    let active = true;
+    const loadProduct = async () => {
+      try {
+        const response = await fetch(apiUrl(`/api/products/${productId}`), { headers: authHeaders() });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || 'Could not load this product for editing.');
+        if (!active || !formRef.current) return;
+
+        const product = data.product;
+        setEditingId(productId);
+        setPreviewName(product.name);
+        setPreviewPrice(String(product.price));
+        setPreviewCategory(product.category);
+        setPreviewPlatform(product.platform);
+        setPreviewDesc(product.desc);
+        setPreviewStock(String(product.stock ?? 0));
+        setPreviewImages((product.pictures || []).map(assetUrl));
+        for (const [fieldName, value] of Object.entries({
+          productType: product.productType,
+          subscriptionDuration: product.subscriptionDuration,
+          deliveryMethod: product.deliveryMethod,
+          fullDesc: product.fullDesc,
+          stock: product.stock ?? 0,
+          inStock: product.inStock,
+        })) {
+          const field = formRef.current.elements.namedItem(fieldName) as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | null;
+          if (!field) continue;
+          if (fieldName === 'inStock' && field instanceof HTMLInputElement) field.checked = Boolean(value);
+          else field.value = String(value ?? '');
+        }
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : 'Could not load this product.');
+      }
+    };
+
+    void loadProduct();
+    return () => { active = false; };
+  }, []);
 
   // Handle image preview
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -47,13 +93,14 @@ export default function UploadProductPage() {
     
     try {
       const formData = new FormData(e.currentTarget);
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      
-      const response = await fetch('/api/products/upload', {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const response = await fetch(
+        editingId ? apiUrl(`/api/products/${editingId}`) : apiUrl('/api/products/upload'),
+        {
+        method: editingId ? 'PUT' : 'POST',
+        headers: authHeaders(),
         body: formData,
-      });
+        },
+      );
       
       const data = await response.json();
       
@@ -61,14 +108,19 @@ export default function UploadProductPage() {
         throw new Error(data.message || 'Asset ingestion rejected by database.');
       }
       
-      setSuccess('Asset registered successfully in PostgreSQL database.');
+      setSuccess(editingId ? 'Asset changes saved successfully.' : 'Asset registered successfully in PostgreSQL database.');
       setUploadedProduct(data.product);
-      formRef.current?.reset();
-      setPreviewImages([]);
-      setPreviewName('');
-      setPreviewPrice('');
-      setPreviewDesc('');
-      setPreviewPlatform('');
+      if (editingId) {
+        setPreviewImages((data.product.pictures || []).map(assetUrl));
+      } else {
+        formRef.current?.reset();
+        setPreviewImages([]);
+        setPreviewName('');
+        setPreviewPrice('');
+        setPreviewDesc('');
+        setPreviewPlatform('');
+        setPreviewStock('20');
+      }
       
     } catch (err: any) {
       setError(err.message || 'Ingestion failed: verify server connectivity.');
@@ -88,10 +140,10 @@ export default function UploadProductPage() {
             <div className="flex items-center space-x-2 font-data text-[11px] uppercase tracking-[0.2em] text-neutral-500">
               <Link href="/" className="hover:text-white transition-colors">Console</Link>
               <span className="text-neutral-700">/</span>
-              <span className="text-white">Ingestion Terminal</span>
+              <span className="text-white">{editingId ? 'Edit Asset' : 'Ingestion Terminal'}</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-display font-normal text-white tracking-tight">
-              Ingest Digital Asset
+              {editingId ? 'Edit Digital Asset' : 'Ingest Digital Asset'}
             </h1>
             <p className="text-xs text-neutral-400 font-light max-w-xl">
               Catalogue software licenses, subscriptions, and accounts. Photography is automatically saved locally to disk.
@@ -136,7 +188,7 @@ export default function UploadProductPage() {
                   01 / Core Identification
                 </span>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
                   <div className="sm:col-span-2 space-y-1.5">
                     <label htmlFor="name" className="block font-data text-[11px] uppercase tracking-wider text-neutral-400">
                       Product Name *
@@ -150,6 +202,22 @@ export default function UploadProductPage() {
                       onChange={(e) => setPreviewName(e.target.value)}
                       placeholder="e.g., Netflix Ultra UHD 4K (Private Account)"
                       className="w-full bg-[#0C0E11] border border-[#252830] px-3.5 py-2.5 text-xs font-data text-white placeholder-neutral-600 focus:border-white focus:outline-none transition-colors"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label htmlFor="stock" className="block font-data text-[11px] uppercase tracking-wider text-neutral-400">
+                      Remaining Stock *
+                    </label>
+                    <input
+                      type="number"
+                      id="stock"
+                      name="stock"
+                      min="0"
+                      step="1"
+                      required
+                      value={previewStock}
+                      onChange={(e) => setPreviewStock(e.target.value)}
+                      className="w-full bg-[#0C0E11] border border-[#252830] px-3.5 py-2.5 text-xs font-data text-white focus:border-white focus:outline-none transition-colors"
                     />
                   </div>
 
@@ -274,9 +342,12 @@ export default function UploadProductPage() {
                         id="inStock"
                         name="inStock"
                         defaultChecked
+                        disabled={Boolean(editingId)}
                         className="w-4 h-4 bg-[#0C0E11] border border-[#252830] rounded-none accent-white cursor-pointer"
                       />
-                      <span className="font-data text-xs text-neutral-300">Set Immediately In Stock</span>
+                      <span className="font-data text-xs text-neutral-300">
+                        {editingId ? 'Availability follows remaining stock' : 'Set Immediately In Stock'}
+                      </span>
                     </label>
                   </div>
                 </div>
@@ -327,7 +398,7 @@ export default function UploadProductPage() {
 
                 <div className="space-y-2">
                   <label htmlFor="pictures" className="block font-data text-[11px] uppercase tracking-wider text-neutral-400">
-                    Upload Images (Saved locally to /public/uploads) *
+                    {editingId ? 'Replace Product Images (optional)' : 'Upload Images (required)'}
                   </label>
                   <input
                     type="file"
@@ -335,7 +406,7 @@ export default function UploadProductPage() {
                     name="pictures"
                     accept="image/*"
                     multiple
-                    required
+                    required={!editingId}
                     onChange={handleImageChange}
                     className="w-full bg-[#0C0E11] border border-[#252830] px-3 py-2 text-xs font-data text-neutral-400 file:mr-4 file:py-1 file:px-3 file:border-0 file:text-[10px] file:uppercase file:font-data file:tracking-wider file:bg-white file:text-black file:font-semibold hover:file:bg-neutral-200 transition-colors cursor-pointer"
                   />

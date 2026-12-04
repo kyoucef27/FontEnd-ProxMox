@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+:root {
+  --font-serif: Georgia;
+  --font-geist-mono: Consolas;
+}
+
 @layer base {
   * {
     border-color: #23262D;
