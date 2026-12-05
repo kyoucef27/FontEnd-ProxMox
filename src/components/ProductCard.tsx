@@ -2,6 +2,7 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
+import { assetUrl } from '@/lib/api';
 
 export type Product = {
   id?: number | string;
@@ -18,6 +19,7 @@ export type Product = {
   views: number;
   stars: number;
   sold: number;
+  stock: number;
   pictures: string[];
   inStock: boolean;
 };
@@ -66,7 +68,7 @@ export default function ProductCard({ product, onDelete, onInspect }: ProductCar
         <div className="relative aspect-[4/3] w-full bg-[#0C0D10] border-b border-[#1E2126] overflow-hidden">
           {product.pictures && product.pictures.length > 0 ? (
             <Image
-              src={product.pictures[0]}
+              src={assetUrl(product.pictures[0])}
               alt={product.name}
               fill
               sizes="(max-width: 768px) 100vw, 33vw"
@@ -125,6 +127,8 @@ export default function ProductCard({ product, onDelete, onInspect }: ProductCar
       <div className="px-4 py-3 border-t border-[#1C1F24] bg-[#0E1012] flex items-center justify-between font-data text-[10px] text-neutral-400">
         <div className="flex items-center space-x-2">
           <span>SOLD: {product.sold || 0}</span>
+          <span>&bull;</span>
+          <span>STOCK: {product.stock}</span>
           <span>&bull;</span>
           <span className="uppercase">{product.deliveryMethod || 'Instant'}</span>
         </div>

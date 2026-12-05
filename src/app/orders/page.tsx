@@ -1,15 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Navbar from '@/components/Navbar';
 import { formatDistanceToNow } from 'date-fns';
+import { apiUrl, assetUrl, authHeaders } from '@/lib/api';
 
 // Define Order type
 interface OrderItem {
   productId: string;
   quantity: number;
-  product?: any;
+  product?: {
+    name: string;
+    price: number;
+    category: string;
+    pictures: string[];
+    stock: number;
+    inStock: boolean;
+  } | null;
 }
 
 interface Customer {
@@ -80,17 +88,11 @@ export default function OrdersPage() {
     fetchAnalytics();
   }, []);
 
-  // Apply filters when tab or search changes
-  useEffect(() => {
-    applyFilters();
-  }, [orders, activeTab, searchTerm, startDate, endDate]);
-
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const response = await fetch('/api/order', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const response = await fetch(apiUrl('/api/order'), {
+        headers: authHeaders(),
       });
       const data = await response.json();
       
@@ -98,35 +100,11 @@ export default function OrdersPage() {
         throw new Error(data.message || 'Failed to fetch order records');
       }
       
-      // Fetch product details for each order item
-      const ordersWithProducts = await Promise.all(
-        (data.orders || []).map(async (rawOrder: any) => {
-          const orderIdStr = (rawOrder.id ?? rawOrder._id ?? '').toString();
-          const order = { ...rawOrder, _id: orderIdStr, id: rawOrder.id ?? rawOrder._id };
-          const itemsWithDetails = await Promise.all(
-            (order.items || []).map(async (item: any) => {
-              try {
-                const productResponse = await fetch(`/api/products/${item.productId}`);
-                const productData = await productResponse.json();
-                return {
-                  ...item,
-                  product: productResponse.ok ? productData.product : null
-                };
-              } catch (error) {
-                console.error(`Error fetching product ${item.productId}:`, error);
-                return item;
-              }
-            })
-          );
-          
-          return {
-            ...order,
-            items: itemsWithDetails
-          };
-        })
-      );
-      
-      setOrders(ordersWithProducts);
+      const ordersWithIds = (data.orders || []).map((order: any) => ({
+        ...order,
+        _id: String(order.id ?? order._id ?? ''),
+      }));
+      setOrders(ordersWithIds);
       setError(null);
     } catch (err: any) {
       setError(err.message || 'An error occurred while fetching orders.');
@@ -138,7 +116,9 @@ export default function OrdersPage() {
 
   const fetchAnalytics = async () => {
     try {
-      const response = await fetch('/api/order/analytics');
+      const response = await fetch(apiUrl('/api/order/analytics'), {
+        headers: authHeaders(),
+      });
       const data = await response.json();
       
       if (!response.ok) {
@@ -167,7 +147,7 @@ export default function OrdersPage() {
     }
   };
 
-  const applyFilters = () => {
+  const applyFilters = useCallback(() => {
     let filtered = [...orders];
     
     // Filter by tab (status)
@@ -211,14 +191,20 @@ export default function OrdersPage() {
     }
     
     setFilteredOrders(filtered);
-  };
+  }, [orders, activeTab, searchTerm, startDate, endDate]);
+
+  // Apply filters when the orders or filter controls change.
+  useEffect(() => {
+    applyFilters();
+  }, [applyFilters]);
 
   const handleStatusChange = async (orderId: string, newStatus: 'pending' | 'delivered' | 'returned') => {
     try {
-      const response = await fetch(`/api/order/status/${orderId}`, {
+      const response = await fetch(apiUrl(`/api/order/status/${orderId}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
         },
         body: JSON.stringify({
           status: newStatus,
@@ -649,6 +635,7 @@ export default function OrdersPage() {
                       <tr className="border-b border-[#1E2126] text-neutral-500 text-[10px] uppercase tracking-wider">
                         <th className="py-2.5 px-4 font-normal">Asset Item</th>
                         <th className="py-2.5 px-4 font-normal">Unit Price</th>
+                        <th className="py-2.5 px-4 font-normal">Remaining Stock</th>
                         <th className="py-2.5 px-4 font-normal text-right">Quantity</th>
                       </tr>
                     </thead>
@@ -659,7 +646,7 @@ export default function OrdersPage() {
                             <div className="flex items-center space-x-3">
                               {item.product?.pictures && item.product.pictures[0] && (
                                 <img
-                                  src={item.product.pictures[0]}
+                                  src={assetUrl(item.product.pictures[0])}
                                   alt="Product thumbnail"
                                   className="h-8 w-8 object-cover border border-[#23262D]"
                                 />
@@ -676,6 +663,9 @@ export default function OrdersPage() {
                           </td>
                           <td className="py-3 px-4 text-neutral-300 font-mono">
                             {item.product?.price ? `${item.product.price.toLocaleString()} DZD` : 'Included'}
+                          </td>
+                          <td className="py-3 px-4 text-neutral-300 font-mono">
+                            {item.product ? item.product.stock : 'Unavailable'}
                           </td>
                           <td className="py-3 px-4 text-right text-white font-mono">
                             &times;{item.quantity}

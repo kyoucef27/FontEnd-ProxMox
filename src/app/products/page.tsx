@@ -4,6 +4,7 @@ import { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
 import ProductCard, { Product } from '@/components/ProductCard';
 import Navbar from '@/components/Navbar';
+import { apiUrl, assetUrl, authHeaders } from '@/lib/api';
 
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -26,9 +27,8 @@ export default function ProductsPage() {
   const fetchProducts = async () => {
     try {
       setLoading(true);
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const response = await fetch('/api/products', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      const response = await fetch(apiUrl('/api/products'), {
+        headers: authHeaders(),
       });
       
       if (!response.ok) {
@@ -53,10 +53,9 @@ export default function ProductsPage() {
   const handleDeleteProduct = async (productId: string) => {
     try {
       setDeleteError(null);
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const response = await fetch(`/api/products/${productId}`, {
+      const response = await fetch(apiUrl(`/api/products/${productId}`), {
         method: 'DELETE',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        headers: authHeaders(),
       });
 
       if (!response.ok) {
@@ -82,12 +81,11 @@ export default function ProductsPage() {
     try {
       setIsUpdatingStock(true);
       const newStockState = !product.inStock;
-      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
-      const response = await fetch(`/api/products/${pId}`, {
+      const response = await fetch(apiUrl(`/api/products/${pId}`), {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...authHeaders(),
         },
         body: JSON.stringify({ inStock: newStockState }),
       });
@@ -431,7 +429,7 @@ export default function ProductsPage() {
                             <div className="h-10 w-10 bg-[#0C0D10] border border-[#23262D] shrink-0 overflow-hidden relative">
                               {p.pictures && p.pictures[0] ? (
                                 <img
-                                  src={p.pictures[0]}
+                                  src={assetUrl(p.pictures[0])}
                                   alt={p.name}
                                   className="h-full w-full object-cover"
                                 />
@@ -481,7 +479,7 @@ export default function ProductsPage() {
                                 : 'bg-neutral-800 border-neutral-700 text-neutral-500'
                             }`}
                           >
-                            {p.inStock ? 'In Stock' : 'Depleted'}
+                            {p.stock} remaining
                           </span>
                         </td>
 
@@ -552,7 +550,7 @@ export default function ProductsPage() {
                 <div className="md:col-span-8 bg-[#0C0D10] border border-[#23262D] aspect-video relative overflow-hidden flex items-center justify-center">
                   {inspectingProduct.pictures && inspectingProduct.pictures.length > 0 ? (
                     <img
-                      src={inspectingProduct.pictures[activePhotoIndex] || inspectingProduct.pictures[0]}
+                      src={assetUrl(inspectingProduct.pictures[activePhotoIndex] || inspectingProduct.pictures[0])}
                       alt={inspectingProduct.name}
                       className="w-full h-full object-contain"
                     />
@@ -585,7 +583,7 @@ export default function ProductsPage() {
                             activePhotoIndex === idx ? 'border-white' : 'border-[#23262D] opacity-60 hover:opacity-100'
                           }`}
                         >
-                          <img src={pic} alt="Thumb" className="w-full h-full object-cover" />
+                          <img src={assetUrl(pic)} alt="Thumb" className="w-full h-full object-cover" />
                         </div>
                       ))}
                     </div>
@@ -605,7 +603,7 @@ export default function ProductsPage() {
                       <span className={`uppercase font-semibold text-[10px] ${
                         inspectingProduct.inStock ? 'text-emerald-400' : 'text-neutral-500'
                       }`}>
-                        {inspectingProduct.inStock ? 'Available' : 'Depleted'}
+                        {inspectingProduct.stock} remaining
                       </span>
                     </div>
 
@@ -664,6 +662,12 @@ export default function ProductsPage() {
               </button>
 
               <div className="flex items-center space-x-3">
+                <Link
+                  href={`/upload?id=${encodeURIComponent(String(inspectingProduct.id ?? inspectingProduct._id))}`}
+                  className="px-4 py-2 border border-[#3A3E48] bg-[#17191D] text-white hover:bg-[#22252B] uppercase tracking-wider transition-colors"
+                >
+                  Edit Asset
+                </Link>
                 <button
                   onClick={() => handleToggleStock(inspectingProduct)}
                   disabled={isUpdatingStock}

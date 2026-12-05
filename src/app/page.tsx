@@ -1,70 +1,68 @@
+'use client';
+
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
-import { cookies } from "next/headers";
+import { useEffect, useState } from 'react';
+import { apiUrl, authHeaders } from '@/lib/api';
 
-export const dynamic = "force-dynamic";
+export default function Home() {
+  const [productCount, setProductCount] = useState(0);
+  const [pendingOrderCount, setPendingOrderCount] = useState(0);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [recentOrders, setRecentOrders] = useState<any[]>([]);
+  const [recentProducts, setRecentProducts] = useState<any[]>([]);
+  const [dashboardError, setDashboardError] = useState<string | null>(null);
 
-const BACKEND_URL = process.env.BACKEND_URL || "http://localhost:5000";
+  useEffect(() => {
+    let active = true;
 
-export default async function Home() {
-  let productCount = 0;
-  let pendingOrderCount = 0;
-  let totalRevenue = 0;
-  let recentOrders: any[] = [];
-  let recentProducts: any[] = [];
+    async function loadDashboard() {
+      try {
+        const headers = authHeaders();
+        const [analyticsRes, ordersRes, productsRes] = await Promise.all([
+          fetch(apiUrl('/api/order/analytics'), { headers }),
+          fetch(apiUrl('/api/order'), { headers }),
+          fetch(apiUrl('/api/products'), { headers }),
+        ]);
+        const responses = [analyticsRes, ordersRes, productsRes];
+        const failedResponse = responses.find((response) => !response.ok);
+        if (failedResponse) {
+          const errorData = await failedResponse.json();
+          throw new Error(errorData.message || 'Failed to load dashboard data.');
+        }
 
-  try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get("token")?.value;
-    const authHeaders: Record<string, string> = token
-      ? { Authorization: `Bearer ${token}` }
-      : {};
+        const [analyticsData, ordersData, productsData] = await Promise.all(
+          responses.map((response) => response.json())
+        );
+        if (!active) return;
 
-    const [analyticsRes, ordersRes, productsRes] = await Promise.all([
-      fetch(`${BACKEND_URL}/api/order/analytics`, {
-        headers: authHeaders,
-        cache: "no-store",
-      }).catch(() => null),
-      fetch(`${BACKEND_URL}/api/order`, {
-        headers: authHeaders,
-        cache: "no-store",
-      }).catch(() => null),
-      fetch(`${BACKEND_URL}/api/products`, {
-        cache: "no-store",
-      }).catch(() => null),
-    ]);
+        const allOrders: any[] = ordersData.orders || [];
+        const allProducts: any[] = productsData.products || [];
+        const analytics = analyticsData.statistics;
+        const revenue = analytics?.totalRevenue || allOrders
+          .filter((order: any) => order.status === 'delivered')
+          .reduce((sum: number, order: any) => sum + (Number(order.total) || 0), 0);
 
-    if (analyticsRes && analyticsRes.ok) {
-      const data = await analyticsRes.json();
-      if (data.statistics) {
-        pendingOrderCount = data.statistics.pendingOrders ?? 0;
-        totalRevenue = data.statistics.totalRevenue ?? 0;
+        setPendingOrderCount(
+          analytics?.pendingOrders ?? allOrders.filter((order: any) => order.status === 'pending').length
+        );
+        setTotalRevenue(revenue);
+        setRecentOrders(allOrders.slice(0, 4));
+        setProductCount(productsData.count ?? allProducts.length);
+        setRecentProducts(allProducts.slice(0, 3));
+        setDashboardError(null);
+      } catch (error) {
+        if (active) {
+          setDashboardError(error instanceof Error ? error.message : 'Failed to load dashboard data.');
+        }
       }
     }
 
-    if (ordersRes && ordersRes.ok) {
-      const data = await ordersRes.json();
-      const allOrders: any[] = data.orders || [];
-      recentOrders = allOrders.slice(0, 4);
-      if (!totalRevenue && allOrders.length > 0) {
-        totalRevenue = allOrders
-          .filter((o: any) => o.status === "delivered")
-          .reduce((sum: number, o: any) => sum + (Number(o.total) || 0), 0);
-      }
-      if (!pendingOrderCount) {
-        pendingOrderCount = allOrders.filter((o: any) => o.status === "pending").length;
-      }
-    }
-
-    if (productsRes && productsRes.ok) {
-      const data = await productsRes.json();
-      const allProducts: any[] = data.products || [];
-      productCount = data.count ?? allProducts.length;
-      recentProducts = allProducts.slice(0, 3);
-    }
-  } catch (error) {
-    console.error("Error fetching dashboard stats from backend API:", error);
-  }
+    void loadDashboard();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const currentDate = new Date().toLocaleDateString('en-US', {
     weekday: 'short',
@@ -78,6 +76,11 @@ export default async function Home() {
       <Navbar />
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-10">
+        {dashboardError && (
+          <div className="border border-rose-900/60 bg-rose-950/20 p-4 font-data text-xs text-rose-300">
+            Dashboard data could not be loaded: {dashboardError}
+          </div>
+        )}
         {/* Editorial Masthead */}
         <section className="border-b border-[#1E2126] pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="space-y-2">
