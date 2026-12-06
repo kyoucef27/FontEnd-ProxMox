@@ -1,41 +1,91 @@
 @import "tailwindcss";
 
 :root {
+  --velorian-black: #0B0B0B;
+  --velorian-black-soft: #151515;
+  --velorian-card: #1C1C1C;
+  --velorian-gold: #D6AD62;
+  --velorian-gold-light: #E8C98C;
+  --velorian-text: #F5F1E8;
+  --velorian-muted: #AAA49A;
+  --velorian-border: #302A20;
   --font-serif: Georgia;
   --font-geist-mono: Consolas;
+  color-scheme: dark;
 }
 
 @layer base {
-  * {
-    border-color: #23262D;
-  }
+  * { border-color: var(--velorian-border); }
   body {
-    background-color: #0B0C0E;
-    color: #EDEDED;
+    background-color: var(--velorian-black);
+    color: var(--velorian-text);
     letter-spacing: -0.01em;
   }
 }
 
-/* Custom editorial typography utility classes */
+/* Existing dashboard surfaces, tuned to the shared black and gold palette. */
+[class*="bg-[#0B0C0E]"], [class*="bg-[#0F1012]"], [class*="bg-[#0C0E11]"],
+[class*="bg-[#0C0E10]"], [class*="bg-[#0C0D10]"] {
+  background-color: var(--velorian-black) !important;
+}
+[class*="bg-[#101215]"], [class*="bg-[#111317]"], [class*="bg-[#111316]"],
+[class*="bg-[#121418]"], [class*="bg-[#121417]"], [class*="bg-[#141619]"],
+[class*="bg-[#15171B]"], [class*="bg-[#17191D]"] {
+  background-color: var(--velorian-card) !important;
+}
+[class*="border-[#1E2126]"], [class*="border-[#23262D]"], [class*="border-[#252830]"],
+[class*="border-[#282C34]"], [class*="border-[#2A2E35]"], [class*="border-[#20232A]"] {
+  border-color: var(--velorian-border) !important;
+}
+
+[class~="text-white"] { color: var(--velorian-text) !important; }
+[class~="text-neutral-200"], [class~="text-neutral-300"] { color: var(--velorian-text) !important; }
+[class~="text-neutral-400"], [class~="text-neutral-500"], [class~="text-neutral-600"] {
+  color: var(--velorian-muted) !important;
+}
+[class~="text-amber-500"] { color: var(--velorian-gold) !important; }
+
+/* Selected navigation and filter controls use gold as the active marker. */
+[class~="bg-white"][class~="text-black"] {
+  background-color: var(--velorian-gold) !important;
+  color: var(--velorian-black) !important;
+  border-radius: 0.25rem;
+  box-shadow: 0 3px 12px rgb(214 173 98 / 10%);
+}
+[class~="bg-white"][class~="text-black"]:hover {
+  background-color: var(--velorian-gold-light) !important;
+}
+[class*="border-white"] { border-color: var(--velorian-gold) !important; }
+[class*="focus:border-white"]:focus { border-color: var(--velorian-gold) !important; }
+
+button, a, input, select, textarea {
+  transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+  transition-duration: 180ms;
+}
+input, select, textarea {
+  color: var(--velorian-text);
+  background-color: var(--velorian-black-soft);
+  border-color: var(--velorian-border);
+  border-radius: 0.4rem;
+}
+input::placeholder, textarea::placeholder { color: var(--velorian-muted); }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--velorian-gold);
+  box-shadow: 0 0 0 2px rgb(214 173 98 / 13%);
+  outline: none;
+}
+select option { color: var(--velorian-text); background-color: var(--velorian-black-soft); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--velorian-gold); }
+:focus-visible { outline: 2px solid var(--velorian-gold); outline-offset: 2px; }
+
 .font-display {
   font-family: var(--font-serif), ui-serif, Georgia, Cambria, "Times New Roman", Times, serif;
 }
-
 .font-data {
   font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Clean, non-distracting scrollbars */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-::-webkit-scrollbar-track {
-  background: #0B0C0E;
-}
-::-webkit-scrollbar-thumb {
-  background: #23262D;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3A3E48;
-}
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--velorian-black); }
+::-webkit-scrollbar-thumb { background: #4A402E; }
+::-webkit-scrollbar-thumb:hover { background: var(--velorian-gold); }
