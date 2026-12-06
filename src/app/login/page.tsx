@@ -50,37 +50,37 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--ink)] text-[var(--text)] flex flex-col justify-between p-6 sm:p-10">
+    <div className="min-h-screen bg-[var(--velorian-black)] text-[var(--velorian-text)] flex flex-col justify-between p-6 sm:p-10">
       {/* Top Ledger Header */}
-      <div className="flex justify-between items-center font-data text-[11px] uppercase tracking-[0.2em] text-[var(--muted)] border-b border-[var(--line)] pb-4">
+      <div className="flex justify-between items-center font-data text-[11px] uppercase tracking-[0.2em] text-[var(--velorian-muted)] border-b border-[var(--velorian-border)] pb-4">
         <div className="flex items-center space-x-2">
-          <span className="h-1.5 w-1.5 bg-[var(--gold)] inline-block" />
-          <span className="text-[var(--text)] font-medium">VELURIAN</span>
-          <span className="text-[var(--muted)]">/</span>
-          <span>SECURITY GATEWAY</span>
+          <span className="h-1.5 w-1.5 bg-[var(--velorian-gold)] inline-block" />
+          <span className="text-[var(--velorian-text)] font-medium">VELURIAN</span>
+          <span className="text-[var(--velorian-muted)]">/</span>
+          <span>ADMIN CONSOLE</span>
         </div>
         <div className="hidden sm:block">STATUS: STANDBY</div>
       </div>
 
       {/* Main Authentication Card */}
       <div className="w-full max-w-md mx-auto my-auto py-12">
-        <div className="border border-[var(--line)] bg-[var(--panel)] p-8 sm:p-10 space-y-8 relative">
+        <div className="border border-[var(--velorian-border)] bg-[var(--velorian-black-soft)] p-8 sm:p-10 space-y-8 relative">
           {/* Subtle architectural corner accents */}
-          <span className="absolute -top-[1px] -left-[1px] w-2 h-2 border-t border-l border-[var(--gold)]" />
-          <span className="absolute -top-[1px] -right-[1px] w-2 h-2 border-t border-r border-[var(--gold)]" />
-          <span className="absolute -bottom-[1px] -left-[1px] w-2 h-2 border-b border-l border-[var(--gold)]" />
-          <span className="absolute -bottom-[1px] -right-[1px] w-2 h-2 border-b border-r border-[var(--gold)]" />
+          <span className="absolute -top-[1px] -left-[1px] w-2 h-2 border-t border-l border-[var(--velorian-gold)]" />
+          <span className="absolute -top-[1px] -right-[1px] w-2 h-2 border-t border-r border-[var(--velorian-gold)]" />
+          <span className="absolute -bottom-[1px] -left-[1px] w-2 h-2 border-b border-l border-[var(--velorian-gold)]" />
+          <span className="absolute -bottom-[1px] -right-[1px] w-2 h-2 border-b border-r border-[var(--velorian-gold)]" />
 
           {/* Header Typography */}
           <div className="space-y-3">
-            <span className="font-data text-[10px] uppercase tracking-[0.25em] text-[var(--muted)] block">
+            <span className="font-data text-[10px] uppercase tracking-[0.25em] text-[var(--velorian-muted)] block">
               Authorization Required
             </span>
-            <h1 className="text-3xl font-display font-normal text-[var(--text)] tracking-tight">
-              Sign In to Console
+            <h1 className="text-3xl font-display font-normal text-[var(--velorian-text)] tracking-tight">
+              Admin Sign In
             </h1>
-            <p className="text-xs text-[var(--muted)] font-light leading-relaxed">
-              Enter your verified credentials to access the Velurian catalog and transaction ledger.
+            <p className="text-xs text-[var(--velorian-muted)] font-light leading-relaxed">
+              Sign in to manage your product catalog, inventory and orders.
             </p>
           </div>
 
@@ -98,9 +98,9 @@ export default function LoginPage() {
             <div className="space-y-1.5">
               <label 
                 htmlFor="email-address" 
-                className="block font-data text-[11px] uppercase tracking-wider text-[var(--muted)]"
+                className="block font-data text-[11px] uppercase tracking-wider text-[var(--velorian-muted)]"
               >
-                Operator Email
+                Email Address
               </label>
               <input
                 id="email-address"
@@ -109,7 +109,7 @@ export default function LoginPage() {
                 autoComplete="email"
                 required
                 className="admin-input font-data"
-                placeholder="operator@velurian.com"
+                placeholder="admin@example.com"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
                 disabled={isLoading}
@@ -120,9 +120,9 @@ export default function LoginPage() {
               <div className="flex justify-between items-center">
                 <label 
                   htmlFor="password" 
-                className="block font-data text-[11px] uppercase tracking-wider text-[var(--muted)]"
+                className="block font-data text-[11px] uppercase tracking-wider text-[var(--velorian-muted)]"
                 >
-                  Password Key
+                  Password
                 </label>
               </div>
               <input
@@ -132,7 +132,7 @@ export default function LoginPage() {
                 autoComplete="current-password"
                 required
                 className="admin-input font-data"
-                placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;"
+                placeholder="Enter your password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
                 disabled={isLoading}
@@ -149,22 +149,22 @@ export default function LoginPage() {
                 {isLoading ? (
                   <><span className="admin-button-spinner" aria-hidden="true" />AUTHENTICATING...</>
                 ) : (
-                  <span>AUTHENTICATE &rarr;</span>
+                  <span>SIGN IN</span>
                 )}
               </button>
             </div>
           </form>
 
           {/* Security Notice */}
-          <div className="pt-4 border-t border-[var(--line)] flex items-center justify-between font-data text-[10px] text-[var(--muted)]">
-            <span>PROTOCOL: JWT / AES-256</span>
-            <span>RESTRICTED TERMINAL</span>
+          <div className="pt-4 border-t border-[var(--velorian-border)] flex items-center justify-between font-data text-[10px] text-[var(--velorian-muted)]">
+            <span>ADMIN CONSOLE</span>
+            <span>ADMIN ACCESS ONLY</span>
           </div>
         </div>
       </div>
 
       {/* Bottom Footer Stamp */}
-      <div className="flex flex-col sm:flex-row justify-between items-center font-data text-[10px] text-[var(--muted)] uppercase tracking-widest pt-4 border-t border-[var(--line)] gap-2">
+      <div className="flex flex-col sm:flex-row justify-between items-center font-data text-[10px] text-[var(--velorian-muted)] uppercase tracking-widest pt-4 border-t border-[var(--velorian-border)] gap-2">
         <span>Velurian Atelier Core Infrastructure</span>
         <span>Authorized Personnel Only</span>
       </div>

@@ -71,6 +71,21 @@ input, select, textarea {
   border-color: var(--velorian-border);
   border-radius: 0.4rem;
 }
+input:autofill {
+  background-color: var(--velorian-card);
+  color: var(--velorian-text);
+}
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--velorian-text);
+  caret-color: var(--velorian-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--velorian-card) inset;
+  box-shadow: 0 0 0 1000px var(--velorian-card) inset;
+  border: 1px solid var(--velorian-border);
+}
+input:-webkit-autofill:focus { border-color: var(--velorian-gold); }
 input::placeholder, textarea::placeholder { color: var(--velorian-muted); }
 input:focus, select:focus, textarea:focus {
   border-color: var(--velorian-gold);
