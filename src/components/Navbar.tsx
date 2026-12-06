@@ -1,97 +1,125 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { useToast } from '@/components/ToastProvider';
+
+const navLinks = [
+  { href: '/', label: 'Overview', index: '01' },
+  { href: '/products', label: 'Inventory', index: '02' },
+  { href: '/orders', label: 'Orders', index: '03' },
+  { href: '/upload', label: 'Ingest Asset', index: '04' },
+];
 
 export default function Navbar() {
-  const [mounted, setMounted] = useState(false);
+  const router = useRouter();
+  const { notify } = useToast();
   const pathname = usePathname();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const normalizedPath = pathname.replace(/\/$/, '') || '/';
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (!drawerOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setDrawerOpen(false);
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape);
+      document.body.style.overflow = '';
+    };
+  }, [drawerOpen]);
+
+  useEffect(() => setDrawerOpen(false), [pathname]);
 
   const handleSignOut = () => {
     localStorage.removeItem('token');
     document.cookie = 'token=; path=/; max-age=0; SameSite=Lax';
-    window.location.href = '/login';
+    notify('You have signed out.', 'success');
+    router.replace('/login');
   };
 
-  if (!mounted) {
-    return (
-      <header className="h-14 border-b border-[#1E2126] bg-[#0B0C0E] px-6 flex items-center justify-between">
-        <span className="font-data text-xs tracking-[0.25em] uppercase text-neutral-500">VELURIAN</span>
-      </header>
-    );
-  }
+  if (normalizedPath === '/login') return null;
 
-  // Don't display standard navbar on login screen if user lands there
-  if (pathname === '/login') {
-    return null;
-  }
-
-  const navLinks = [
-    { href: '/', label: 'Overview' },
-    { href: '/products', label: 'Inventory' },
-    { href: '/orders', label: 'Orders' },
-    { href: '/upload', label: 'Ingest Asset' },
-  ];
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-[#1E2126] bg-[#0B0C0E]/95 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-14 items-center justify-between">
-          {/* Brand Mark */}
-          <div className="flex items-center space-x-4">
-            <Link 
-              href="/" 
-              className="group flex items-center space-x-2 text-white hover:text-neutral-200 transition-colors"
+  const renderNavigation = () => (
+    <>
+      <div className="admin-nav-label">Workspace</div>
+      <nav className="admin-nav" aria-label="Admin navigation">
+        {navLinks.map((link) => {
+          const active = normalizedPath === link.href;
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? 'page' : undefined}
+              className="admin-nav-link"
+              onClick={() => setDrawerOpen(false)}
             >
-              <span className="h-2 w-2 bg-white inline-block transition-transform duration-200 group-hover:scale-125" />
-              <span className="font-data text-xs tracking-[0.3em] uppercase font-semibold">VELURIAN</span>
+              <span className="admin-nav-index" aria-hidden="true">{link.index}</span>
+              {link.label}
             </Link>
-            <span className="hidden sm:inline-block font-data text-[10px] text-neutral-600 tracking-widest border-l border-[#1E2126] pl-3 uppercase">
-              Ops Control
-            </span>
-          </div>
+          );
+        })}
+      </nav>
+    </>
+  );
 
-          {/* Nav Items */}
-          <nav className="flex items-center space-x-1 sm:space-x-2">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={`px-3 py-1.5 text-xs font-data tracking-wider uppercase transition-all duration-150 ${
-                    isActive
-                      ? 'text-white bg-[#17191D] border border-[#2A2E35]'
-                      : 'text-neutral-400 hover:text-neutral-200 hover:bg-[#121417]'
-                  }`}
-                >
-                  {link.label}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* System status + Logout */}
-          <div className="flex items-center space-x-4">
-            <div className="hidden md:flex items-center space-x-2 font-data text-[10px] text-neutral-400 tracking-wider">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>REGISTRY ACTIVE</span>
-            </div>
-
-            <button
-              onClick={handleSignOut}
-              className="font-data text-[11px] uppercase tracking-wider text-neutral-400 hover:text-rose-400 border border-[#23262D] hover:border-rose-900/50 bg-[#121417] px-3 py-1.5 transition-all duration-150 cursor-pointer"
-            >
-              Sign out
-            </button>
-          </div>
+  const renderAccount = () => (
+    <div className="admin-sidebar-bottom">
+      <div className="admin-profile">
+        <span className="admin-avatar" aria-hidden="true">AD</span>
+        <div>
+          <div className="admin-profile-title">Admin session</div>
+          <div className="admin-profile-subtitle">Access verified</div>
         </div>
       </div>
-    </header>
+      <button type="button" onClick={handleSignOut} className="admin-button-secondary admin-signout">Sign out</button>
+    </div>
+  );
+
+  return (
+    <>
+      <aside className="admin-sidebar" aria-label="Admin sidebar">
+        <Link href="/" className="admin-brand">
+          <span className="admin-brand-mark" aria-hidden="true" />
+          <span><span className="admin-brand-name">VELURIAN</span><span className="admin-brand-caption">Admin workspace</span></span>
+        </Link>
+        {renderNavigation()}
+        {renderAccount()}
+      </aside>
+
+      <header className="admin-topbar">
+        <Link href="/" className="admin-brand">
+          <span className="admin-brand-mark" aria-hidden="true" />
+          <span className="admin-brand-name">VELURIAN</span>
+        </Link>
+        <button
+          type="button"
+          className="admin-icon-button admin-menu-trigger"
+          aria-label={drawerOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={drawerOpen}
+          aria-controls="admin-mobile-navigation"
+          onClick={() => setDrawerOpen((open) => !open)}
+        >
+          {drawerOpen ? (
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="m4 4 10 10M14 4 4 14" stroke="currentColor" strokeWidth="1.5" /></svg>
+          ) : (
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M2.5 5h13M2.5 9h13M2.5 13h13" stroke="currentColor" strokeWidth="1.5" /></svg>
+          )}
+        </button>
+      </header>
+
+      {drawerOpen && (
+        <>
+          <button type="button" className="admin-mobile-backdrop" aria-label="Close navigation menu" onClick={() => setDrawerOpen(false)} />
+          <aside id="admin-mobile-navigation" className="admin-mobile-drawer" aria-label="Mobile admin navigation">
+            {renderNavigation()}
+            {renderAccount()}
+          </aside>
+        </>
+      )}
+    </>
   );
 }
